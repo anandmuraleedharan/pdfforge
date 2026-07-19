@@ -343,3 +343,24 @@ body {
   background-color: var(--diff-empty-bg);
   opacity: 0.5;
 }
+
+/* Glass Card Component */
+.glass-card {
+  background-color: var(--card-bg);
+  border: var(--theme-border-width) var(--theme-border-style) var(--border-color);
+  border-radius: var(--theme-border-radius);
+  color: var(--text-color);
+  box-shadow: var(--theme-shadow);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.theme-cyberpunk .glass-card {
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+}
+
+.theme-arcade .glass-card {
+  box-shadow: 4px 4px 0px #000;
+}
+

@@ -1,5 +1,17 @@
 'use client';
 
+if (typeof Promise.withResolvers === 'undefined') {
+  (Promise as any).withResolvers = function () {
+    let resolve: any;
+    let reject: any;
+    const promise = new Promise((res, rej) => {
+      resolve = res;
+      reject = rej;
+    });
+    return { promise, resolve, reject };
+  };
+}
+
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Upload,
@@ -7,6 +19,7 @@ import {
   Trash2,
   RotateCw,
   ArrowRight,
+  ArrowLeft,
   Lock,
   Unlock,
   Settings,
@@ -104,12 +117,24 @@ export default function PDFForgePage() {
   // Drag over state
   const [dragOver, setDragOver] = useState<boolean>(false);
 
+  // Lock body scroll when mobile menu is open
+  useEffect(() => {
+    if (mobileMenuOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [mobileMenuOpen]);
+
   // Dynamic Library Loading on Client
   useEffect(() => {
     const loadLibraries = async () => {
       try {
         // Load PDFJS
-        const pdfjsModule = await import('pdfjs-dist');
+        const pdfjsModule = await import('pdfjs-dist/legacy/build/pdf.mjs');
         pdfjsModule.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
         setPdfjs(pdfjsModule);
 
@@ -883,7 +908,7 @@ ${extractedText}
 
       {/* MOBILE DRAWER NAVIGATION */}
       {mobileMenuOpen && (
-        <div className="md:hidden fixed inset-x-0 top-[57px] bottom-0 z-40 bg-slate-900/95 backdrop-blur-lg border-t border-inherit flex flex-col justify-between">
+        <div className="md:hidden fixed inset-x-0 top-[64px] bottom-0 z-40 bg-[var(--bg-color)]/95 backdrop-blur-lg border-t border-inherit flex flex-col justify-between overflow-y-auto">
           <nav className="p-4 flex flex-col gap-2">
             {([
               { id: 'visual-edit', label: 'Merge & Reorder', icon: <LayoutGrid size={18} /> },
@@ -988,11 +1013,12 @@ ${extractedText}
 
         {/* Workspace Drag & Drop Upload Zone */}
         {!libsLoading && (
-          <section
+          <label
+            htmlFor="file-input"
             onDragOver={e => { e.preventDefault(); setDragOver(true); }}
             onDragLeave={() => setDragOver(false)}
             onDrop={handleFileChange}
-            className={`border-2 border-dashed rounded-2xl p-6 md:p-10 flex flex-col items-center justify-center text-center transition-all ${
+            className={`border-2 border-dashed rounded-2xl p-6 md:p-10 flex flex-col items-center justify-center text-center cursor-pointer transition-all ${
               dragOver ? 'border-indigo-500 bg-indigo-500/5' : 'border-inherit hover:border-slate-500 bg-slate-500/5'
             }`}
           >
@@ -1004,16 +1030,14 @@ ${extractedText}
               onChange={handleFileChange}
               className="hidden"
             />
-            <label htmlFor="file-input" className="cursor-pointer flex flex-col items-center gap-3">
-              <div className="w-12 h-12 rounded-full theme-accent-glow flex items-center justify-center text-[var(--accent-color)]">
-                {appLoading ? <Loader2 className="animate-spin" size={24} /> : <Upload size={24} />}
-              </div>
-              <div>
-                <h3 className="font-bold text-sm">Upload PDF or Image files</h3>
-                <p className="text-xs theme-text-muted mt-1">Drag & drop files here or click to browse. Max size 25MB.</p>
-              </div>
-            </label>
-          </section>
+            <div className="w-12 h-12 rounded-full theme-accent-glow flex items-center justify-center text-[var(--accent-color)]">
+              {appLoading ? <Loader2 className="animate-spin" size={24} /> : <Upload size={24} />}
+            </div>
+            <div>
+              <h3 className="font-bold text-sm">Upload PDF or Image files</h3>
+              <p className="text-xs theme-text-muted mt-1">Drag & drop files here or click to browse. Max size 25MB.</p>
+            </div>
+          </label>
         )}
 
         {/* ACTIVE FILE LIST QUEUE */}
@@ -1123,24 +1147,27 @@ ${extractedText}
                               {p.fileName}
                             </span>
                             
-                            <div className="flex gap-1">
+                            <div className="flex gap-1.5">
                               <button
                                 onClick={() => handleMovePage(index, 'left')}
                                 disabled={index === 0}
-                                className="p-1 hover:bg-slate-500/10 rounded disabled:opacity-30"
+                                className="p-1.5 bg-black/20 hover:bg-slate-500/15 border border-inherit rounded disabled:opacity-30 flex items-center justify-center text-inherit min-w-[28px] h-[28px]"
+                                title="Move Left"
                               >
-                                &larr;
+                                <ArrowLeft size={12} />
                               </button>
                               <button
                                 onClick={() => handleMovePage(index, 'right')}
                                 disabled={index === pages.length - 1}
-                                className="p-1 hover:bg-slate-500/10 rounded disabled:opacity-30"
+                                className="p-1.5 bg-black/20 hover:bg-slate-500/15 border border-inherit rounded disabled:opacity-30 flex items-center justify-center text-inherit min-w-[28px] h-[28px]"
+                                title="Move Right"
                               >
-                                &rarr;
+                                <ArrowRight size={12} />
                               </button>
                               <button
                                 onClick={() => handleDeletePage(pageId)}
-                                className="p-1 hover:bg-red-500/10 text-red-500 rounded"
+                                className="p-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/20 rounded flex items-center justify-center min-w-[28px] h-[28px]"
+                                title="Delete Page"
                               >
                                 <Trash2 size={12} />
                               </button>
